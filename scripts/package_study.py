@@ -2,12 +2,13 @@
 
 import argparse
 import hashlib
-import importlib.metadata
 import json
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
+
+from restaurante.research.environment import installed_version
 
 
 def package(root):
@@ -24,7 +25,7 @@ def package(root):
     if any(' @ file:' in line or line.startswith('-e ') for line in requirements.splitlines()):
         raise ValueError('Dependencia local no portable')
     (root/'requirements-estudio.txt').write_text(requirements,encoding='utf-8')
-    (root/'versiones.json').write_text(json.dumps({name:importlib.metadata.version(name) for name in
+    (root/'versiones.json').write_text(json.dumps({name:installed_version(name) for name in
         ['numpy','pandas','scikit-learn','tensorflow','xgboost','scipy']},indent=2),encoding='utf-8')
     guide = '''ESTUDIO COMPUTACIONAL DE DEMANDA Y COMPRAS DE INSUMOS
 

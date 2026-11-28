@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 from .data import GenerationConfig, bundle_zip, example_tables, generate
+from .environment import installed_version
 from .models import ExperimentConfig, compare_models
 from .simulation import InventoryConfig, paired_replica_summary, simulate
 from .validation import paired_forecast_tests
@@ -31,7 +32,7 @@ def run_experiment(bundle, config=ExperimentConfig(), inventory=InventoryConfig(
     versions = {"python": platform.python_version()}
     for package in ("numpy", "pandas", "scikit-learn", "scipy", "xgboost", "tensorflow"):
         try:
-            versions[package] = importlib.metadata.version(package)
+            versions[package] = installed_version(package)
         except importlib.metadata.PackageNotFoundError:
             versions[package] = "no instalado"
     results["environment"] = versions

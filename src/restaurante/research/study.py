@@ -2,7 +2,6 @@
 
 import argparse
 import hashlib
-import importlib.metadata
 import json
 import time
 from dataclasses import asdict
@@ -11,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from .data import GenerationConfig, bundle_zip, generate, read_bundle
+from .environment import installed_version
 from .models import ExperimentConfig, available_models
 from .runner import run_experiment
 from .simulation import InventoryConfig
@@ -77,7 +77,7 @@ def protocol():
 
 def implementation_hash():
     folder = Path(__file__).parent
-    paths = [folder/name for name in ("study.py", "data.py", "models.py", "simulation.py", "validation.py", "runner.py", "calendar.py")]
+    paths = [folder/name for name in ("study.py", "data.py", "models.py", "simulation.py", "validation.py", "runner.py", "calendar.py", "environment.py")]
     paths += [folder.parent/"evaluation.py"]
     return {str(path.relative_to(folder.parent)): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
 
@@ -144,7 +144,7 @@ def run_study(output, phases=("pilot", "final")):
             print(f"TERMINADO {phase} {seed}: {complete['seconds']:.1f}s", flush=True)
     versions = {}
     for package in ("numpy", "pandas", "scikit-learn", "tensorflow", "xgboost", "scipy"):
-        versions[package] = importlib.metadata.version(package)
+        versions[package] = installed_version(package)
     atomic_json(output/"versiones.json", versions)
 
 

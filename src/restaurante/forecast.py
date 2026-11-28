@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 
-try:  # Optional research dependency: the study's selected model.
+try:  # Included in normal installs; tolerate older installations without XGBoost.
     from xgboost import XGBRegressor
 except ImportError:  # pragma: no cover - depends on installed extras
     XGBRegressor = None
@@ -112,7 +112,7 @@ def forecast_demand(history, ingredients, origin, horizon=7, operating_weekdays=
                     strategy="auto", events=None):
     """Predict from ``origin`` inclusively, recursively, without future observations.
 
-    RF requires 56 distinct observed days. Otherwise use last-week demand, a
+    XGBoost requires 56 distinct observed days. Otherwise use last-week demand, a
     historical mean, or an explicit zero placeholder for an ingredient with no
     history. No method exposes an unmeasured accuracy score.
     """

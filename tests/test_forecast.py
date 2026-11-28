@@ -55,7 +55,7 @@ def lots(*records):
     )
 
 
-def test_random_forest_uses_only_prior_data_and_is_deterministic():
+def test_xgboost_uses_only_prior_data_and_is_deterministic():
     origin = "2026-03-26"
     data = history(90)
     expected = forecast_demand(data, ingredients(), origin)
@@ -63,9 +63,22 @@ def test_random_forest_uses_only_prior_data_and_is_deterministic():
     actual = forecast_demand(data, ingredients(), origin)
     pd.testing.assert_frame_equal(expected, actual)
     assert len(actual) == 7
-    assert set(actual.method) == {MODEL_NAME}
+    assert MODEL_NAME == "XGBoost"
+    assert set(actual.method) == {"XGBoost"}
     assert actual.history_days.eq(84).all()
     assert actual.predicted.between(9, 17).all()
+
+
+def test_legacy_install_without_xgboost_retains_random_forest(monkeypatch):
+    from sklearn.ensemble import RandomForestRegressor
+
+    from restaurante import forecast
+
+    monkeypatch.setattr(forecast, "XGBRegressor", None)
+    model = forecast._regressor()
+    assert isinstance(model, RandomForestRegressor)
+    model.fit([[0], [1], [2], [3]], [1, 2, 3, 4])
+    assert np.isfinite(model.predict([[4]])).all()
 
 
 def test_no_cross_ingredient_demand_leakage():
