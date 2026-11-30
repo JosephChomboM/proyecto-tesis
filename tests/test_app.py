@@ -29,12 +29,10 @@ def navigate(app, page):
 def test_startup_requires_explicit_mode(app, tmp_path):
     app.run()
     assert not app.exception
-    assert not (tmp_path / "restaurant.sqlite3").exists()
-    assert not (tmp_path / "demo.sqlite3").exists()
+    assert not (tmp_path / "restaurant.sqlite3").exists()  # The landing only reads the demo.
     by_label(app.button, "Comenzar mi restaurante").click().run()
     assert not app.exception
     assert (tmp_path / "restaurant.sqlite3").exists()
-    assert not (tmp_path / "demo.sqlite3").exists()
     assert RestaurantService(tmp_path / "restaurant.sqlite3").ingredients().empty
     navigate(app, "Lista de compras")
     assert any("Registra tus insumos" in message.value for message in app.info)
@@ -42,7 +40,7 @@ def test_startup_requires_explicit_mode(app, tmp_path):
 
 def test_demo_and_own_restaurant_are_isolated(app, tmp_path):
     app.run()
-    by_label(app.button, "Explorar demostración").click().run()
+    by_label(app.button, "Ver el demo").click().run()
     assert not app.exception
     assert not RestaurantService(tmp_path / "demo.sqlite3").ingredients().empty
     by_label(app.selectbox, "Espacio de trabajo").select("Mi restaurante").run()
@@ -152,7 +150,7 @@ def test_closure_requires_confirmation_and_enables_complete_history(app, tmp_pat
 
 def test_demo_evaluation_renders_metrics(app):
     app.run()
-    by_label(app.button, "Explorar demostración").click().run()
+    by_label(app.button, "Ver el demo").click().run()
     navigate(app, "Lista de compras")
     by_label(app.button, "Evaluar con historial disponible").click().run(timeout=60)
     assert not app.exception
@@ -161,14 +159,35 @@ def test_demo_evaluation_renders_metrics(app):
 
 def test_today_shows_next_purchase_and_opens_daily_entry(app):
     app.run()
-    by_label(app.button, "Explorar demostración").click().run()
+    by_label(app.button, "Ver el demo").click().run()
+    navigate(app, "Hoy")
     assert any(header.value.startswith(("Para comprar mañana", "Próxima compra"))
                for header in app.subheader)
+    assert by_label(app.metric, "Ventas de hoy").value != "S/ 0.00"
     by_label(app.button, "Registrar el día").click().run()
     assert not app.exception
     assert by_label(app.radio, "Tu operación").value == "Registrar el día"
     assert by_label(app.button, "Registrar compra")
     assert by_label(app.button, "Guardar ventas")
+
+
+def test_landing_previews_the_demo_week_and_tour_adds_a_dish_with_sales(app, tmp_path):
+    app.run()
+    assert not app.exception
+    assert any(header.value.startswith("La lista de esta semana") for header in app.subheader)
+    by_label(app.button, "Ver el demo").click().run()
+    assert by_label(app.radio, "Tu operación").value == "Recorrido"
+    by_label(app.button, "Agregar a la carta").click().run(timeout=60)
+    assert not app.exception and not app.error
+    service = RestaurantService(tmp_path / "demo.sqlite3")
+    assert "Ají de gallina" in service.dishes().name.tolist()
+    assert any(header.value == "Ají de gallina ya tiene ventas" for header in app.subheader)
+    by_label(app.button, "Registrar la venta").click().run(timeout=60)
+    assert not app.exception and not app.error
+    assert any(header.value == "Así cambió tu lista de la semana" for header in app.subheader)
+    by_label(app.button, "Usarlo en mi restaurante").click().run()
+    assert app.session_state["mode"] == "Mi restaurante"
+    assert by_label(app.radio, "Tu operación").value == "Mi carta"
 
 
 def test_inventory_search_filters_visible_table(app, tmp_path):
@@ -194,7 +213,7 @@ def test_report_page_has_period_metrics_and_clear_empty_state(app):
 
 def test_research_generates_separate_dataset_and_preserves_inventory(app, tmp_path):
     app.run()
-    by_label(app.button, "Explorar demostración").click().run()
+    by_label(app.button, "Ver el demo").click().run()
     service = RestaurantService(tmp_path / "demo.sqlite3")
     before = service.lots().copy()
     navigate(app, "Estudio de la tesis")
@@ -209,7 +228,7 @@ def test_research_generates_separate_dataset_and_preserves_inventory(app, tmp_pa
 def test_public_research_does_not_offer_training(app, monkeypatch):
     monkeypatch.setenv("RESTAURANTE_PUBLIC_DEMO", "true")
     app.run()
-    by_label(app.button, "Explorar demostración").click().run()
+    by_label(app.button, "Ver el demo").click().run()
     navigate(app, "Estudio de la tesis")
     assert not any(button.label == "Entrenar, evaluar y simular compras" for button in app.button)
     assert any("Render gratuito" in message.value for message in app.info)
@@ -217,9 +236,8 @@ def test_public_research_does_not_offer_training(app, monkeypatch):
 
 def test_research_example_reports_open_without_training(app):
     app.run()
-    by_label(app.button, "Ver el estudio de la tesis").click().run()
-    assert not app.exception
-    assert by_label(app.radio, "Tu operación").value == "Estudio de la tesis"
+    by_label(app.button, "Ver el demo").click().run()
+    navigate(app, "Estudio de la tesis")
     by_label(app.button, "Ver experimento de ejemplo").click().run()
     assert not app.exception
     assert not app.error

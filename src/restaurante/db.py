@@ -65,6 +65,10 @@ CREATE TABLE IF NOT EXISTS demo_demand (
  date TEXT NOT NULL, ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
  quantity REAL NOT NULL CHECK(quantity >= 0), PRIMARY KEY(date, ingredient_id)
 );
+CREATE TABLE IF NOT EXISTS demo_dish_sales (
+ date TEXT NOT NULL, dish_id INTEGER NOT NULL REFERENCES dishes(id),
+ portions INTEGER NOT NULL CHECK(portions >= 0), PRIMARY KEY(date, dish_id)
+);
 CREATE INDEX IF NOT EXISTS lots_available ON purchases(ingredient_id, received_on, id);
 CREATE INDEX IF NOT EXISTS sales_date ON sales(sold_on);
 CREATE TABLE IF NOT EXISTS day_closures (

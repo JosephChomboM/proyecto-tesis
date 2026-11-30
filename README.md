@@ -55,6 +55,8 @@ uv pip install --python .venv/bin/python -e '.[dev]'
 
 ## Tu primera operación
 
+La portada explica el producto a quien lo va a comprar y muestra la lista de la semana de **La Sazón de Carmen**, un menú criollo de ejemplo con tres meses de ventas. **Ver el demo** abre un **Recorrido** de tres pasos para presentarlo: agregar un plato (llega con ventas simuladas), venderlo y ver cuánto cambia la lista de compras. **Reiniciar demostración** lo deja como nuevo.
+
 La app tiene cuatro pantallas de uso diario y dos de consulta:
 
 - **Hoy:** la próxima compra que necesitas, lo que vence pronto y si ya registraste y cerraste el día.
