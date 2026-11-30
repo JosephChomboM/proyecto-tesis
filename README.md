@@ -55,27 +55,21 @@ uv pip install --python .venv/bin/python -e '.[dev]'
 
 ## Tu primera operación
 
-La pantalla **Resumen** reúne indicadores, alertas y accesos rápidos a compras, ventas,
-inventario y planificación. **Stock y mermas** permite buscar insumos por nombre. El plan
-destaca presupuesto estimado, cantidad de insumos por comprar y próxima fecha de pedido.
-La interfaz adapta sus tarjetas y formularios al ancho de escritorio o móvil.
+La app tiene cuatro pantallas de uso diario y dos de consulta:
 
-En **Reportes** elige fechas para consultar ventas, compras, mermas, porciones no atendidas
-y jornadas completas. Incluye gráficos, detalle con descarga CSV y un reporte HTML que puedes
-abrir en el navegador e imprimir como PDF. Los importes son registros operativos, no una utilidad.
-Los reportes señalan jornadas incompletas y distinguen datos sintéticos de operaciones registradas.
-En **Plan de compras** puedes filtrar las cantidades a recibir por día; su CSV respeta ese filtro.
+- **Hoy:** la próxima compra que necesitas, lo que vence pronto y si ya registraste y cerraste el día.
+- **Registrar el día:** una sola hoja con pestañas para ventas por plato, compras recibidas, pérdidas
+  y el cierre del día. Eliges la fecha una vez y vale para todo.
+- **Lista de compras:** qué pedir cada día de la semana, con su costo aproximado. El cálculo, los
+  ajustes (días, plazo del proveedor, reserva) y los feriados quedan plegados hasta que los necesites.
+- **Inventario:** existencias, lotes, retiro de vencidos y conteo físico.
+- **Mi carta:** insumos, platos, recetas y carga masiva desde Excel o CSV.
+- **Reportes** y **Estudio de la tesis** (generación de datos, experimentos, Aiken y SUS).
 
-1. En **Catálogo → Insumos**, registra nombre, unidad, costo de referencia, presentación de compra, vida útil y stock de seguridad.
-2. En **Platos**, registra nombre y precio. En **Recetas**, indica cuánto insumo necesita una porción de cada plato, usando la misma unidad del inventario.
-3. En **Compras**, registra lo recibido y su vencimiento. Puedes ingresar unidades de inventario (5 kg) o presentaciones (2 sacos de 50 kg). En ese caso ingresa el costo por saco: el sistema convierte cantidad y costo unitario.
-4. En **Ventas**, elige el plato y sus porciones. La receta descuenta el stock automáticamente. Si falta un insumo, la venta completa se rechaza sin descontar existencias.
-   También puedes abrir **Registrar el resumen del día por plato** para ingresar todas las
-   porciones diarias juntas. Añade solo ventas aún no registradas; el resumen no reemplaza anteriores.
-5. Consulta **Stock y mermas** para registrar pérdidas y procesar saldos vencidos. Los lotes vencidos nunca están disponibles para vender; el lote sigue vigente durante su fecha de vencimiento.
-6. En **Ventas**, registra también los pedidos reales rechazados por falta de stock. No generan ingresos ni descuentos de inventario, pero completan la demanda observada.
-7. En **Cierre diario**, confirma que terminaste de registrar la jornada o indica que no abriste. El cierre bloquea movimientos de esa fecha y anteriores: registra las jornadas pendientes primero, en orden.
-8. En **Plan de compras**, revisa hasta siete días, los días de atención y el plazo de entrega. Descarga las sugerencias. Confirma en Compras únicamente lo que realmente recibiste.
+1. En **Mi carta**, registra tus insumos (unidad, costo, presentación de compra, vida útil y mínimo), tus platos y cuánto lleva cada plato por porción.
+2. Cada día, en **Registrar el día**: anota las porciones vendidas por plato, lo que llegó (por unidad o por presentación: 2 sacos de 50 kg) y lo que se perdió. Si falta un insumo para una venta, no se descuenta nada.
+3. Al terminar el servicio, en la pestaña **Cerrar el día**, confirma que el día está completo o que no abriste. El cierre bloquea esa fecha y las anteriores: cierra en orden.
+4. Revisa **Hoy** o **Lista de compras** para saber qué pedir. Registra luego solo lo que realmente recibiste.
 
 Los formularios aceptan fechas de operación hasta hoy, según la hora de Lima. Para conservar un inventario consistente, los movimientos deben registrarse en orden cronológico. Desactivar platos o insumos conserva su historial. La unidad de un insumo con movimientos o recetas no se puede cambiar. La rotación utiliza primero lo que vence antes (PVPS), con recepción e identificador como desempate. La vida útil incluye el día de recepción: un producto de vida útil 1 vence ese mismo día, sujeto a sus condiciones reales de conservación.
 

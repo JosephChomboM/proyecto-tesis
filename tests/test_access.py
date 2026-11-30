@@ -79,7 +79,7 @@ def test_public_empty_setup_is_temporary_and_survives_workspace_switch(tmp_path,
     app = AppTest.from_file(str(APP), default_timeout=30).run()
     label(app.button, "Configurar restaurante de prueba").click().run()
     assert not app.exception
-    assert label(app.radio, "Tu operación").value == "Configuración inicial"
+    assert label(app.radio, "Tu operación").value == "Mi carta"
     directory = app.session_state["demo_directory"].name
     service = RestaurantService(Path(directory)/"restaurant.sqlite3")
     assert service.ingredients().empty

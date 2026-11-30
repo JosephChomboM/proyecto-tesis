@@ -23,7 +23,7 @@ def require_access():
     if not expected and not hosted:
         return True
     if len(expected) < 16:
-        page_header("CONFIGURACIÓN PENDIENTE", "El acceso todavía no está habilitado",
+        page_header("El acceso todavía no está habilitado",
                     "Configura la clave de acceso en el entorno del servidor para continuar.")
         return False
     fingerprint = hashlib.sha256(expected.encode()).hexdigest()
@@ -34,7 +34,7 @@ def require_access():
                 st.rerun()
         return True
     brand()
-    page_header("ACCESO AL RESTAURANTE", "Bienvenido a tu cocina",
+    page_header("Entra a tu cocina",
                 "Ingresa la clave compartida por el administrador para abrir este espacio.")
     blocked_until = st.session_state.get("access_blocked_until", 0)
     if blocked_until > time.monotonic():
