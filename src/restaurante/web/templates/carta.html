@@ -1,0 +1,95 @@
+{% extends "app.html" %}
+{% block page_title %}Mi carta{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Mi carta</h1>
+  <p class="lead">Tus insumos, tus platos y cuánto lleva cada plato. La receta es lo que permite descontar el inventario al vender y convertir ventas de platos en compras de insumos.</p>
+</header>
+
+<nav class="tabs" aria-label="Partes de la carta">
+  <a href="/carta?tab=insumos" {% if tab == 'insumos' %}aria-current="page"{% endif %}>Insumos <small>{{ ingredients | length }}</small></a>
+  <a href="/carta?tab=platos" {% if tab == 'platos' %}aria-current="page"{% endif %}>Platos <small>{{ dishes | length }}</small></a>
+  <a href="/carta?tab=recetas" {% if tab == 'recetas' %}aria-current="page"{% endif %}>Recetas</a>
+</nav>
+
+{% if tab == 'insumos' %}
+<div class="split split-form">
+  <form method="post" action="/carta/insumo" class="panel">
+    <h2>{{ 'Editar ' ~ editing.name if editing else 'Nuevo insumo' }}</h2>
+    {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+    <div class="fields fields-two">
+      <label class="field"><span>Nombre del insumo</span><input name="nombre" value="{{ editing.name if editing else '' }}" required maxlength="80"></label>
+      <label class="field"><span>Unidad de inventario</span><select name="unidad">{% for unit in units %}<option {% if editing and editing.unit == unit %}selected{% endif %}>{{ unit }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Costo por unidad (S/)</span><input name="costo" type="number" inputmode="decimal" min="0" step="0.01" value="{{ editing.cost if editing else 0 }}"></label>
+      <label class="field"><span>Cantidad por presentación</span><input name="presentacion" type="number" inputmode="decimal" min="0.001" step="0.001" value="{{ editing.pack_size if editing else 1 }}"><small>Saco de 50 kg → 50. Botella de 900 ml con inventario en L → 0.9.</small></label>
+      <label class="field"><span>Vida útil (días)</span><input name="vida" type="number" inputmode="numeric" min="1" step="1" value="{{ editing.shelf_life_days if editing else 3 }}"><small>Incluye el día en que llega.</small></label>
+      <label class="field"><span>Stock mínimo</span><input name="minimo" type="number" inputmode="decimal" min="0" step="0.1" value="{{ editing.safety_stock if editing else 0 }}"><small>Lo que quieres tener siempre.</small></label>
+    </div>
+    <label class="check-field"><input type="checkbox" name="activo" value="si" {% if not editing or editing.active %}checked{% endif %}> Insumo activo</label>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">Guardar insumo</button>
+      {% if editing %}<a class="btn btn-quiet" href="/carta?tab=insumos">Cancelar</a>{% endif %}
+    </div>
+  </form>
+  <section>
+    <h2 class="subhead">Tus insumos</h2>
+    {% if ingredients %}
+    <ul class="ledger ledger-links">
+      {% for item in ingredients %}
+      <li><a class="ledger-name" href="/carta?tab=insumos&id={{ item.id }}">{{ item.name }}{% if not item.active %} <small>inactivo</small>{% endif %}</a><span class="ledger-detail">{{ item.cost | soles }}/{{ item.unit }}</span><span class="ledger-figure">{{ item.shelf_life_days }} d</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Empieza por lo que más compras: pollo, arroz, papa.</p>{% endif %}
+  </section>
+</div>
+
+{% elif tab == 'platos' %}
+<div class="split split-form">
+  <form method="post" action="/carta/plato" class="panel">
+    <h2>{{ 'Editar ' ~ editing.name if editing else 'Nuevo plato' }}</h2>
+    {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+    <div class="fields fields-two">
+      <label class="field"><span>Nombre del plato</span><input name="nombre" value="{{ editing.name if editing else '' }}" required maxlength="80"></label>
+      <label class="field"><span>Precio de venta (S/)</span><input name="precio" type="number" inputmode="decimal" min="0" step="0.5" value="{{ editing.price if editing else 0 }}"></label>
+    </div>
+    <label class="check-field"><input type="checkbox" name="activo" value="si" {% if not editing or editing.active %}checked{% endif %}> Plato activo</label>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">Guardar plato</button>
+      {% if editing %}<a class="btn btn-quiet" href="/carta?tab=platos">Cancelar</a>{% endif %}
+    </div>
+  </form>
+  <section>
+    <h2 class="subhead">Tus platos</h2>
+    {% if dishes %}
+    <ul class="ledger ledger-links">
+      {% for dish in dishes %}
+      <li><a class="ledger-name" href="/carta?tab=platos&id={{ dish.id }}">{{ dish.name }}{% if not dish.active %} <small>inactivo</small>{% endif %}</a><span class="ledger-detail">{{ dish.price | soles }}</span><a class="ledger-figure" href="/carta?tab=recetas&id={{ dish.id }}">{{ 'Ver receta' if dish.has_recipe else 'Falta receta' }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Agrega los platos que vendes todos los días.</p>{% endif %}
+  </section>
+</div>
+
+{% else %}
+  {% if not dishes or not ingredients %}
+    <p>Registra al menos un plato y un insumo para crear una receta.</p>
+  {% else %}
+    <form method="get" action="/carta" class="inline-picker">
+      <input type="hidden" name="tab" value="recetas">
+      <label class="field"><span>Receta de</span><select name="id" onchange="this.form.requestSubmit()">{% for dish in dishes %}<option value="{{ dish.id }}" {% if dish.id == recipe_dish %}selected{% endif %}>{{ dish.name }}</option>{% endfor %}</select></label>
+      <noscript><button class="btn" type="submit">Ver</button></noscript>
+    </form>
+    <form method="post" action="/carta/receta" class="panel">
+      <input type="hidden" name="plato" value="{{ recipe_dish }}">
+      <h2>Lo que lleva una porción</h2>
+      <p class="muted">En peso de compra, antes de pelar o limpiar: 200 g se anotan como 0.200 kg. Deja en cero lo que el plato no lleva.</p>
+      <div class="fields fields-three">
+        {% for item in ingredients %}
+        <label class="field"><span>{{ item.name }} ({{ item.unit }}){% if not item.active %} · inactivo{% endif %}</span><input name="insumo_{{ item.id }}" type="number" inputmode="decimal" min="0" step="0.001" value="{{ '%.3f' % recipe.get(item.id, 0) }}"></label>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar receta</button>
+    </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

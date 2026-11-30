@@ -1,0 +1,74 @@
+{% extends "app.html" %}
+{% from "macros.html" import stat, token_field %}
+{% block page_title %}Inventario{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Inventario</h1>
+  <p class="lead">Lo que tienes hoy. Lo vencido no cuenta como disponible.</p>
+</header>
+
+{% if not total %}
+<p>Tu inventario aparecerá cuando registres insumos y su primera compra. <a href="/carta">Ir a Mi carta</a></p>
+{% else %}
+<dl class="stats">
+  {{ stat('Insumos registrados', total) }}
+  {{ stat('Sin stock', empty_count) }}
+  {{ stat('Con saldo vencido', expired_count) }}
+</dl>
+
+{% if expired_count %}
+<form method="post" action="/inventario/vencidos" class="notice notice-row">
+  <span>Hay saldo vencido. Retíralo para que quede registrado como merma.</span>
+  <button type="submit" class="btn">Retirar lo vencido</button>
+</form>
+{% endif %}
+
+<form method="get" action="/inventario" class="search" role="search">
+  <label class="field"><span>Buscar insumo</span><input type="search" name="q" value="{{ q }}" placeholder="Arroz, pollo, aceite…" autocomplete="off"
+    hx-get="/inventario" hx-trigger="input changed delay:250ms, search" hx-target="#stock" hx-select="#stock" hx-swap="outerHTML" hx-push-url="true"></label>
+</form>
+
+<div id="stock" class="table-wrap">
+  <table class="data">
+    <thead><tr><th scope="col">Insumo</th><th scope="col" class="num">Disponible</th><th scope="col" class="num">Vencido</th><th scope="col" class="num">Mínimo</th><th scope="col" class="num">Costo</th></tr></thead>
+    <tbody>
+      {% for row in stock %}
+      <tr class="{{ 'is-low' if row.available <= row.safety_stock else '' }}">
+        <th scope="row">{{ row.name }}</th>
+        <td class="num">{{ row.available | qty(row.unit) }}</td>
+        <td class="num">{{ row.expired | qty(row.unit) if row.expired else '—' }}</td>
+        <td class="num">{{ row.safety_stock | qty(row.unit) }}</td>
+        <td class="num">{{ row.cost | soles }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">Ningún insumo coincide con «{{ q }}».</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<details class="disclosure">
+  <summary>Lotes y vencimientos</summary>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">Insumo</th><th scope="col" class="num">Saldo</th><th scope="col">Llegó</th><th scope="col">Vence</th></tr></thead>
+      <tbody>{% for lot in lots %}<tr><th scope="row">{{ lot.name }}</th><td class="num">{{ lot.remaining | qty(lot.unit) }}</td><td>{{ lot.received_on[:10] }}</td><td>{{ lot.expires_on[:10] }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</details>
+
+<details class="disclosure">
+  <summary>Corregir con un conteo físico</summary>
+  <p class="muted">Cuenta solo producto utilizable. Si falta, la diferencia queda como merma; si sobra, entra un lote de ajuste al costo de referencia.</p>
+  <form method="post" action="/inventario/conteo" class="fields fields-two">
+    {{ token_field(token) }}
+    <label class="field"><span>Insumo contado</span><select name="insumo">{% for item in ingredients %}<option value="{{ item.id }}">{{ item.name }} ({{ item.unit }})</option>{% endfor %}</select></label>
+    <label class="field"><span>Cantidad utilizable contada</span><input name="contado" type="number" inputmode="decimal" min="0" step="0.001" required></label>
+    <label class="field"><span>Motivo del ajuste</span><input name="motivo" required maxlength="200"></label>
+    <label class="field"><span>Vencimiento del excedente</span><input name="vence" type="date" value="{{ today.isoformat() }}"></label>
+    <label class="check-field"><input type="checkbox" name="confirmo" value="si"> Confirmo que revisé el conteo físico</label>
+    <div><button type="submit" class="btn">Guardar ajuste</button></div>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

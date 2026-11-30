@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Entrar · mise{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block body %}
+<main class="login">
+  <a class="brand" href="/">mise</a>
+  {% if disabled %}
+    <h1>El acceso todavía no está habilitado</h1>
+    <p class="muted">Configura una clave de al menos 16 caracteres en el servidor para continuar.</p>
+  {% else %}
+    <h1>Entra a tu cocina</h1>
+    {% if flash %}<div class="flash flash-{{ flash[0] }}" role="alert">{{ flash[1] }}</div>{% endif %}
+    <form method="post" action="/entrar" class="panel">
+      <label class="field"><span>Clave de acceso</span><input name="clave" type="password" required autocomplete="current-password"></label>
+      <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+    </form>
+    <p class="muted small">Acceso compartido: todos los participantes autorizados usan el mismo inventario.</p>
+  {% endif %}
+</main>
+{% endblock %}
