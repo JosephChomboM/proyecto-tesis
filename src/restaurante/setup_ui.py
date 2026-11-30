@@ -75,21 +75,13 @@ def _preview_and_save(service, kind, prepared, filename, complete_days, prefix):
                 st.error(f"No se guardó el archivo: {exc}")
 
 
-def setup_page(service, today):
-    page_header("EMPIEZA AQUÍ", "Configuración inicial e importación",
-                "Prepara tu restaurante desde esta pantalla o aprovecha los CSV que ya tienes.")
-    ingredients, dishes, lots = service.ingredients(), service.dishes(), service.lots()
-    recipes = service._frame("SELECT COUNT(DISTINCT dish_id) count FROM recipes").iloc[0]["count"]
-    a, b, c, d = st.columns(4)
-    a.metric("Insumos configurados", len(ingredients))
-    b.metric("Platos configurados", len(dishes))
-    c.metric("Platos con receta", int(recipes))
-    d.metric("Lotes de inventario", len(lots))
-    st.write("**Orden recomendado:** insumos → platos → recetas → stock inicial. "
-             "Si tienes ventas antiguas, puedes incorporarlas después para pronosticar.")
-    st.caption("Cada paso se guarda en la base de datos de este espacio. No necesitas completar "
-               "todos los archivos ni modificar código. Para editar datos existentes usa Catálogo; "
-               "para corregir existencias usa Stock y mermas.")
+def setup_page(service, today, header=True):
+    if header:
+        page_header("Carga tu carta de una vez",
+                    "Pega tus tablas o importa los CSV que ya tienes.")
+    st.caption("Orden recomendado: insumos → platos → recetas → stock inicial. Si tienes ventas "
+               "antiguas, cárgalas al final: sirven para que el pronóstico empiece con historia. "
+               "No necesitas completar todos los pasos.")
     manual, csv_tab, saved = st.tabs(["Completar en pantalla", "Importar CSV", "Revisar lo guardado"])
     samples = templates(today)
     with manual:

@@ -316,11 +316,31 @@ def human_validation_tab():
             st.warning("Faltan valoraciones de expertos respecto al protocolo del informe.")
 
 
+def findings():
+    """The study in the owner's words, before any technical tab."""
+    st.subheader("Lo que encontró el estudio")
+    st.write("Se simularon dos años de una cevichería, un menú criollo y una pollería, treinta veces. "
+             "En cada simulación se compararon cuatro formas de predecir el consumo de insumos y, "
+             "con la mejor, se repitieron las compras sobre los mismos 107 días.")
+    a, b, c = st.columns(3)
+    a.metric("Días sin un insumo", "−20,9 %",
+             help="Insumo-días con quiebre de stock: comprar según el pronóstico frente a la regla del promedio de 28 días.")
+    b.metric("Pedidos que no se pudieron servir", "−40,6 %",
+             help="Cantidad de demanda no atendida por falta de stock, con la misma regla de comparación.")
+    c.metric("Insumos vencidos", "−2,1 %",
+             help="Diferencia no concluyente (p = 0,073): los insumos de un día de vida útil vencieron más.")
+    st.caption("XGBoost fue el mejor en las 30 simulaciones: se equivocó 7,2 puntos menos que repetir la "
+               "semana anterior (WAPE), con un error medio de 22,7 % (MAPE), por encima de la meta de 20 %. "
+               "Los datos son sintéticos y el generador aún no está calibrado con restaurantes de Lima; "
+               "faltan la validación con expertos y la evaluación con usuarios.")
+
+
 def research_page(service=None, today=None):
-    page_header("INVESTIGACIÓN REPRODUCIBLE", "De los datos a la evidencia",
-                "Genera un escenario sencillo, compara pronósticos y estudia las compras sin modificar tu inventario.")
-    st.caption("Ruta de trabajo: configurar → generar → validar con expertos → experimentar → evaluar con usuarios.")
-    tabs = st.tabs(["1 · Dataset", "2 · Experimento", "3 · Resultados", "4 · Expertos y usuarios"])
+    page_header("Estudio de la tesis",
+                "Cómo se probó el pronóstico que usa tu lista de compras. Nada de lo que hagas aquí "
+                "cambia el inventario de tu restaurante.")
+    findings()
+    tabs = st.tabs(["Datos simulados", "Experimento", "Resultados", "Expertos y usuarios"])
     for tab, handler in zip(tabs, (generation_tab, experiment_tab, results_tab, human_validation_tab), strict=True):
         with tab:
             try:
