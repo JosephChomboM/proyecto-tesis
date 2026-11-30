@@ -1,0 +1,39 @@
+{% macro ledger(items, empty="") -%}
+{# items: iterable of (name, detail, figure) #}
+{%- set items = items | list -%}
+{% if items %}
+<ul class="ledger">
+  {% for name, detail, figure in items %}
+  <li><span class="ledger-name">{{ name }}</span><span class="ledger-detail">{{ detail }}</span><span class="ledger-figure">{{ figure }}</span></li>
+  {% endfor %}
+</ul>
+{% elif empty %}<p class="muted">{{ empty }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro total(label, value) -%}
+<div class="ledger-total"><span>{{ label }}</span><span>{{ value }}</span></div>
+{%- endmacro %}
+
+{% macro checklist(items) -%}
+<ul class="checklist">
+  {% for done, label, detail in items %}
+  <li class="{{ 'is-done' if done else '' }}">
+    <span class="check" aria-hidden="true"></span>
+    <span><strong>{{ label }}</strong><small>{{ detail }}</small></span>
+    <span class="sr-only">{{ 'hecho' if done else 'pendiente' }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{% macro stat(label, value) -%}
+<div class="stat"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+{%- endmacro %}
+
+{% macro token_field(token) -%}<input type="hidden" name="token" value="{{ token }}">{%- endmacro %}
+
+{% macro chart_legend(legend) -%}
+{% if legend|length > 1 %}
+<ul class="legend">{% for dish, color in legend %}<li><span style="background:{{ color }}"></span>{{ dish }}</li>{% endfor %}</ul>
+{% endif %}
+{%- endmacro %}

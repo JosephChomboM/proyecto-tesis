@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{% block page_title %}{% endblock %} · mise{% endblock %}
+{% block body %}
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/">mise</a>
+    <nav class="nav" aria-label="Secciones">
+      {% for key, label, url in nav %}
+      <a href="{{ url }}" class="{{ 'is-tour' if key == 'recorrido' else '' }}" {% if page == key %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <form method="post" action="/espacio" class="workspace">
+        <label for="destino">Espacio de trabajo</label>
+        <select id="destino" name="destino" onchange="this.form.requestSubmit()">
+          <option value="demo" {% if mode == 'demo' %}selected{% endif %}>Demostración</option>
+          <option value="propio" {% if mode != 'demo' %}selected{% endif %}>{{ own_label }}</option>
+        </select>
+        <noscript><button type="submit" class="btn btn-quiet">Cambiar</button></noscript>
+      </form>
+      {% if mode == 'demo' %}
+      <form method="post" action="/demo/reiniciar"><button type="submit" class="btn btn-quiet btn-small">Reiniciar demostración</button></form>
+      {% endif %}
+      <a class="foot-link" href="/respaldo" hx-boost="false" download>Descargar respaldo</a>
+    </div>
+  </aside>
+  <main id="contenido" class="main">
+    <p class="context">
+      <span>{% if mode == 'demo' %}{{ DEMO_NAME }} · restaurante de ejemplo{% else %}{{ own_label }}{% endif %}</span>
+      <span>{{ today.strftime('%d/%m/%Y') }}, Lima</span>
+    </p>
+    {% if public_demo %}<p class="context-note">Demostración pública: tus datos están separados de los de otros visitantes y se borran en un día. No ingreses datos reales.</p>{% endif %}
+    {% if flash %}<div class="flash flash-{{ flash[0] }}" role="{{ 'alert' if flash[0] == 'error' else 'status' }}">{{ flash[1] }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

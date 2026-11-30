@@ -1,0 +1,73 @@
+{% extends "app.html" %}
+{% from "macros.html" import ledger, total, checklist, stat, chart_legend %}
+{% block page_title %}Hoy{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Hoy, {{ today | day }}</h1>
+</header>
+
+{% if empty %}
+<section class="empty">
+  <h2>Empieza por tu carta</h2>
+  <p>Registra tus insumos, tus platos y cuánto lleva cada plato. Con eso, mise descuenta el inventario cuando vendes y calcula qué comprar.</p>
+  <a class="btn btn-primary" href="/carta">Armar mi carta</a>
+</section>
+{% else %}
+<dl class="stats">
+  {{ stat('Ventas de hoy', sales_total | soles) }}
+  {{ stat('Valor de tu inventario', stock_value | soles) }}
+  {{ stat('Insumos por reponer', critical | length) }}
+</dl>
+
+<div class="split">
+  <section class="panel">
+    {% if not next_day %}
+      <h2>Esta semana no necesitas comprar</h2>
+      <p>{{ 'Todavía no hay días cerrados. Anota tus ventas y cierra el día: desde el primer cierre mise empieza a calcular tus compras.' if not has_history else 'Con lo que tienes en inventario cubres los próximos siete días.' }}</p>
+    {% else %}
+      {% if next_day == tomorrow %}
+        <h2>Para comprar mañana, {{ next_day | day(false) }}</h2>
+      {% else %}
+        <h2>Próxima compra: {{ next_day | day }}</h2>
+        <p class="muted">Mañana no necesitas comprar nada. Esto es lo que te va a faltar después.</p>
+      {% endif %}
+      <ul class="ledger">
+        {% for row in next_rows %}
+        <li><span class="ledger-name">{{ row.name }}</span><span class="ledger-detail">{{ row.suggested_quantity | qty(row.unit) }}</span><span class="ledger-figure">{{ row.estimated_cost | soles }}</span></li>
+        {% endfor %}
+      </ul>
+      {{ total('Total aproximado', next_total | soles) }}
+    {% endif %}
+    <a class="btn" href="/compras">Ver la lista de la semana</a>
+  </section>
+
+  <div class="stack">
+    <section class="panel">
+      <h2>Tu día</h2>
+      {{ checklist([
+        (portions_today > 0, 'Ventas anotadas', (portions_today ~ ' porciones') if portions_today else 'Todavía no anotas ventas de hoy'),
+        (purchases_today > 0, 'Compras recibidas', (purchases_today ~ ' entregas') if purchases_today else 'Ninguna por ahora'),
+        (closed, 'Día cerrado', 'Listo para el pronóstico' if closed else 'Ciérralo al terminar el servicio'),
+      ]) }}
+      <a class="btn btn-primary btn-block" href="/dia">Registrar el día</a>
+    </section>
+    <section>
+      <h2>Antes del servicio</h2>
+      {% set alerts = [] %}
+      {% for item in near %}{% set _ = alerts.append((item.name, item.remaining | qty(item.unit), 'vence hoy' if item.expires == today else 'vence el ' ~ (item.expires | day(false)))) %}{% endfor %}
+      {% for item in critical %}{% set _ = alerts.append((item.name, item.available | qty(item.unit), 'bajo tu mínimo')) %}{% endfor %}
+      {{ ledger(alerts, empty='Nada vence en los próximos dos días y todos tus insumos están sobre su mínimo.') }}
+    </section>
+  </div>
+</div>
+
+{% if chart %}
+<section class="section">
+  <h2>Lo que vendiste en las últimas cuatro semanas</h2>
+  <p class="muted">{{ recent_total }} porciones. El plato que más sale: {{ top_dish }}.</p>
+  <div class="chart-wrap">{{ chart | safe }}</div>
+  {{ chart_legend(legend) }}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

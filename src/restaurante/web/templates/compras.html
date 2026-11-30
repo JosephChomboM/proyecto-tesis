@@ -1,0 +1,72 @@
+{% extends "app.html" %}
+{% from "macros.html" import total, stat %}
+{% block page_title %}Lista de compras{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Lista de compras</h1>
+  <p class="lead">Cuánto pedir de cada insumo en los próximos días, según lo que vendes, lo que tienes y lo que vence.</p>
+</header>
+
+{% if empty %}
+<p>Registra tus insumos y ventas para comenzar a planificar. <a href="/carta">Ir a Mi carta</a></p>
+{% else %}
+
+<details class="disclosure">
+  <summary>Ajustar el plan</summary>
+  <form method="get" action="/compras" class="fields fields-three">
+    <label class="field"><span>Días a planificar</span><input name="dias" type="number" min="1" max="7" value="{{ settings.horizon }}"></label>
+    <label class="field"><span>Plazo de entrega del proveedor (días)</span><input name="plazo" type="number" min="0" max="30" value="{{ settings.lead }}"><small>0: compras y recibes el mismo día.</small></label>
+    <label class="field"><span>Multiplicador del stock mínimo</span><input name="reserva" type="number" min="0" max="5" step="0.25" value="{{ settings.safety }}"><small>1 mantiene el mínimo de cada insumo.</small></label>
+    <fieldset class="weekdays">
+      <legend>Días que atiendes</legend>
+      {% for index, name in day_names %}<label><input type="checkbox" name="atiende" value="{{ index }}" {% if index in settings.weekdays %}checked{% endif %}> {{ name[:3] }}</label>{% endfor %}
+    </fieldset>
+    <div><button type="submit" class="btn">Recalcular</button></div>
+  </form>
+</details>
+
+{% if late %}<p class="notice notice-danger">Con ese plazo de entrega, parte de la lista debió pedirse antes de hoy. Revisa si tu proveedor puede entregar urgente.</p>{% endif %}
+{% if notices %}
+<div class="notice">
+  <strong>Ten en cuenta</strong>
+  <ul>{% for text in notices %}<li>{{ text }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<dl class="stats">
+  {{ stat('Compra estimada para el periodo', plan_total | soles) }}
+  {{ stat('Insumos para comprar', count) }}
+  {{ stat('Próximo pedido', next_order | day(false) if next_order else '—') }}
+</dl>
+
+{% if not days %}
+  <p>Con tu inventario actual no necesitas comprar nada en estos días.</p>
+{% else %}
+  <div class="days">
+  {% for group in days %}
+  <section class="day">
+    <header class="day-head">
+      <h2>{{ (group.day | day) | capitalize }}</h2>
+      <span>{% if group.order_on != group.day %}pedir hasta el {{ group.order_on | day }} · {% endif %}{% if group.context %}{{ group.context }} · {% endif %}{{ group.total | soles }}</span>
+    </header>
+    <ul class="ledger">
+      {% for row in group.rows %}
+      <li><span class="ledger-name">{{ row.name }}</span><span class="ledger-detail">{{ row.suggested_quantity | qty(row.unit) }}</span><span class="ledger-figure">{{ row.estimated_cost | soles }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  </div>
+  <a class="btn" href="/compras.csv{{ '?' ~ query if query }}" hx-boost="false" download>Descargar la lista (CSV)</a>
+{% endif %}
+
+<section class="section explain">
+  <h2>Por qué estas cantidades</h2>
+  <p class="prose">Cada cantidad es el consumo previsto del día, más tu stock mínimo, menos lo que ya tienes y no vence antes, redondeado a la presentación en que compras. El consumo previsto lo calcula {{ MODEL_NAME }} con tus días cerrados: aprende qué se vende más según el día de la semana, los feriados y tus eventos. Con menos de 56 días de historia usa la semana anterior o tu promedio. Método usado ahora: {{ methods }}.</p>
+  <aside class="aside">
+    <strong>Cómo se probó</strong>
+    <p>En 30 simulaciones de dos años, comprar según este pronóstico redujo en 21 % los días en que faltaba un insumo y en 41 % los pedidos que no se pudieron servir. La merma casi no cambió. Son datos simulados: la precisión real se mide con las ventas de tu restaurante.</p>
+  </aside>
+</section>
+{% endif %}
+{% endblock %}

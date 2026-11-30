@@ -53,6 +53,20 @@ uv pip install --python .venv/bin/python -e '.[dev]'
 .venv/bin/python -m streamlit run app.py
 ```
 
+## Nueva interfaz web (FastAPI + htmx)
+
+Se está migrando la interfaz de Streamlit a una web propia en `src/restaurante/web/`
+(FastAPI, plantillas Jinja, htmx y CSS propio). Usa los mismos servicios, pronóstico y base de datos.
+La primera etapa incluye la portada, el recorrido de la demostración, Hoy, Registrar el día,
+Lista de compras, Inventario y Mi carta. Reportes, carga de CSV y el Estudio de la tesis siguen en Streamlit.
+
+```bash
+.venv/bin/python -m uvicorn restaurante.web.app:app --reload
+```
+
+Abre http://127.0.0.1:8000. Las variables `RESTAURANTE_DATA_DIR`, `RESTAURANTE_PUBLIC_DEMO` y
+`RESTAURANTE_ACCESS_PASSWORD` funcionan igual; `RESTAURANTE_SESSION_SECRET` fija la firma de la sesión.
+
 ## Tu primera operación
 
 La portada explica el producto a quien lo va a comprar y muestra la lista de la semana de **La Sazón de Carmen**, un menú criollo de ejemplo con tres meses de ventas. **Ver el demo** abre un **Recorrido** de tres pasos para presentarlo: agregar un plato (llega con ventas simuladas), venderlo y ver cuánto cambia la lista de compras. **Reiniciar demostración** lo deja como nuevo.

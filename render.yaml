@@ -9,7 +9,7 @@ services:
     numInstances: 1
     buildCommand: python -m pip install --require-hashes -r requirements.lock && python -m pip install --no-deps .
     startCommand: python scripts/start.py
-    healthCheckPath: /_stcore/health
+    healthCheckPath: /salud
     autoDeployTrigger: "off"
     envVars:
       - key: RESTAURANTE_DATA_DIR

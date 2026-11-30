@@ -1,0 +1,86 @@
+{% extends "app.html" %}
+{% from "macros.html" import ledger, total, token_field %}
+{% block page_title %}Recorrido{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Pruébalo en tres pasos</h1>
+  <p class="lead">Estás en {{ DEMO_NAME }}, un menú criollo de ejemplo con tres meses de ventas. Agrega un plato nuevo, véndelo y mira cómo cambia lo que tienes que comprar.</p>
+</header>
+
+<ol class="steps" aria-label="Pasos del recorrido">
+  {% for label in ['Agrega un plato', 'Véndelo', 'Mira tu compra'] %}
+  <li class="{{ 'is-done' if loop.index < step else 'is-current' if loop.index == step else '' }}" {% if loop.index == step %}aria-current="step"{% endif %}><span>{{ loop.index }}</span>{{ label }}</li>
+  {% endfor %}
+</ol>
+
+{% if step == 1 %}
+<section class="section">
+  <h2>Agrega un plato a la carta</h2>
+  <p class="prose">Imagina que desde mañana vendes {{ dish.name | lower }}. Escribe cuánto lleva cada porción: mise le pone tres meses de ventas de ejemplo para que veas el efecto en tus compras.</p>
+  <form method="post" action="/recorrido/plato" class="panel">
+    <div class="fields fields-name">
+      <label class="field"><span>Plato nuevo</span><input name="nombre" value="{{ dish.name }}" required maxlength="80"></label>
+      <label class="field"><span>Precio (S/)</span><input name="precio" type="number" inputmode="decimal" min="0" step="0.5" value="{{ '%.2f' % dish.price }}"></label>
+      <label class="field"><span>Porciones al día</span><input name="porciones" type="number" inputmode="numeric" min="1" max="500" step="1" value="{{ dish.portions }}"><small>En un día normal. Los fines de semana se vende más.</small></label>
+    </div>
+    <fieldset class="fields fields-three">
+      <legend>Lo que lleva una porción</legend>
+      {% for item in ingredients %}
+      <label class="field"><span>{{ item.name }} ({{ item.unit }})</span><input name="insumo_{{ item.id }}" type="number" inputmode="decimal" min="0" step="0.01" value="{{ '%.2f' % item.amount }}"></label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="btn btn-primary">Agregar a la carta</button>
+  </form>
+</section>
+
+{% elif step == 2 %}
+<section class="section">
+  <h2>{{ state.name }} ya tiene ventas</h2>
+  <div class="chart-wrap">{{ chart | safe }}</div>
+  <p class="muted">Ventas de ejemplo de las últimas cuatro semanas: {{ '%.0f' % average }} porciones al día en promedio, más los sábados y domingos.</p>
+</section>
+<section class="section">
+  <h2>Véndelo ahora</h2>
+  <p class="prose">Anota una venta como lo haría tu cajero. El inventario descuenta solo lo que lleva la receta.</p>
+  <form method="post" action="/recorrido/venta" class="panel panel-inline">
+    {{ token_field(token) }}
+    <label class="field"><span>Porciones de {{ state.name | lower }} vendidas</span><input name="porciones" type="number" inputmode="numeric" min="1" max="200" step="1" value="8"></label>
+    <button type="submit" class="btn btn-primary">Registrar la venta</button>
+  </form>
+</section>
+
+{% else %}
+<div class="split">
+  <section class="section">
+    <h2>Así cambió tu lista de la semana</h2>
+    {% if change %}
+      <ul class="ledger">
+        {% for row in change %}
+        <li><span class="ledger-name">{{ row.name }}</span>
+            <span class="ledger-detail up">{{ '+' if row.more > 0 else '−' }}{{ (row.more | abs) | qty(row.unit) }}</span>
+            <span class="ledger-figure">{{ '+' if row.cost > 0 else '−' }}{{ (row.cost | abs) | soles }}</span></li>
+        {% endfor %}
+      </ul>
+      {{ total('Compras de la semana', ('+' if change_total >= 0 else '−') ~ (change_total | abs | soles)) }}
+    {% else %}
+      <p>Con el stock que tienes, la lista de esta semana no cambió.</p>
+    {% endif %}
+    <p class="prose">Nadie tuvo que sacar la cuenta: mise lo calculó con la receta de {{ state.name | lower }}, sus ventas y lo que ya tienes en el almacén. Cada día que anotas, el pronóstico aprende.</p>
+  </section>
+  <section class="section">
+    <h2>Y tu inventario ya bajó</h2>
+    <ul class="ledger">
+      {% for item in stock %}
+      <li><span class="ledger-name">{{ item.name }}</span><span class="ledger-detail">{{ item.available | qty(item.unit) }} → {{ item.now | qty(item.unit) }}</span><span class="ledger-figure"></span></li>
+      {% endfor %}
+    </ul>
+    <p class="muted">Por las {{ state.sold }} porciones que acabas de vender.</p>
+  </section>
+</div>
+<div class="actions">
+  <a class="btn btn-primary" href="/compras">Ver la lista de compras</a>
+  <form method="post" action="/recorrido/otro"><button type="submit" class="btn">Probar con otro plato</button></form>
+  <form method="post" action="/espacio"><input type="hidden" name="destino" value="propio"><button type="submit" class="btn">Usarlo en mi restaurante</button></form>
+</div>
+{% endif %}
+{% endblock %}

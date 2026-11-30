@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "macros.html" import total %}
+{% block title %}mise · Compra lo justo para mañana{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block body %}
+<header class="landing-bar">
+  <a class="brand" href="/">mise</a>
+  {% if mode %}<a class="btn btn-quiet btn-small" href="{{ '/recorrido' if mode == 'demo' else '/hoy' }}">Volver a la app</a>{% endif %}
+</header>
+
+<main class="landing-main">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Compra lo justo para mañana.</h1>
+      <p class="hero-lead">mise convierte lo que vendes cada día en una lista de compras: cuánto pollo, cuánta papa, para qué día y cuánto te va a costar. Sin fórmulas y sin cuaderno de cuentas.</p>
+      <div class="actions">
+        <form method="post" action="/espacio"><input type="hidden" name="destino" value="demo">
+          <button type="submit" class="btn btn-primary btn-large">Ver el demo</button></form>
+        <form method="post" action="/espacio"><input type="hidden" name="destino" value="propio">
+          <button type="submit" class="btn btn-large">{{ 'Configurar restaurante de prueba' if public_demo else 'Comenzar mi restaurante' }}</button></form>
+      </div>
+    </div>
+    <figure class="receipt" aria-label="Lista de compras de ejemplo">
+      <figcaption>La lista de esta semana de {{ DEMO_NAME }}</figcaption>
+      {% if week %}
+        <ul class="ledger">
+          {% for row in week %}
+          <li><span class="ledger-name">{{ row.name }}</span><span class="ledger-detail">{{ row.suggested_quantity | qty(row.unit) }}</span><span class="ledger-figure">{{ row.estimated_cost | soles }}</span></li>
+          {% endfor %}
+        </ul>
+        {% if week_more %}<p class="muted small">y {{ week_more }} insumos más</p>{% endif %}
+        {{ total('Total de la semana', week_total | soles) }}
+      {% else %}
+        <p class="muted">Esta semana no necesita comprar nada.</p>
+      {% endif %}
+      <p class="receipt-note">Restaurante de ejemplo con tres meses de ventas. Así se ve tu lista.</p>
+    </figure>
+  </section>
+
+  <section class="band">
+    <h2>Comprar a ojo sale caro dos veces</h2>
+    <div class="columns two">
+      <p><strong>Lo que sobra, se malogra.</strong> El pollo y el pescado duran uno o dos días. Lo que compraste de más es plata que ya pagaste y termina en la basura.</p>
+      <p><strong>Lo que falta, no se vende.</strong> Cuando se acaba el insumo del plato que más sale, el cliente pide otra cosa o se va. Y la compra de emergencia sale más cara.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <h2>Unos minutos al día</h2>
+    <ol class="how">
+      <li><strong>Tu carta, una sola vez.</strong> Insumos, platos y cuánto lleva cada porción.</li>
+      <li><strong>Lo que vendiste hoy.</strong> Las porciones de cada plato, como en tu cuaderno. El inventario se descuenta solo.</li>
+      <li><strong>Tu lista de mañana.</strong> Qué pedir, cuánto y cuándo, redondeado a como compras: por kilo, por saco o por botella.</li>
+    </ol>
+  </section>
+
+  <section class="band proof">
+    <h2>Probado antes de llegar a tu cocina</h2>
+    <div class="proof-grid">
+      <p class="figure"><span>41&nbsp;%</span>menos pedidos que no se pudieron servir</p>
+      <p class="figure"><span>21&nbsp;%</span>menos días con un insumo agotado</p>
+      <div>
+        <p>Frente a comprar con el promedio de las últimas semanas, en 30 simulaciones de dos años de una cevichería, un menú criollo y una pollería.</p>
+        <p class="muted small">Tesis USIL 2026 con datos simulados. La merma casi no cambió en esas pruebas, y el resultado real se mide con las ventas de tu restaurante.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band closing">
+    <h2>Míralo funcionar en dos minutos</h2>
+    <p>Entra a {{ DEMO_NAME }}, agrega un plato y mira cómo cambia su lista de compras.</p>
+    <form method="post" action="/espacio"><input type="hidden" name="destino" value="demo">
+      <button type="submit" class="btn btn-primary btn-large">Ver el demo</button></form>
+  </section>
+</main>
+<footer class="landing-foot">
+  <span>mise · Montos en soles (S/)</span>
+  <span>{{ 'Datos de prueba independientes por visitante' if public_demo else 'Cada espacio guarda sus datos por separado' }}</span>
+</footer>
+{% endblock %}
