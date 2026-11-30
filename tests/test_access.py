@@ -61,10 +61,10 @@ def test_public_demo_is_isolated_and_does_not_expose_own_restaurant(tmp_path, mo
     first = AppTest.from_file(str(APP), default_timeout=30).run()
     assert not first.exception
     assert all(button.label != "Comenzar mi restaurante" for button in first.button)
-    label(first.button, "Explorar demostración").click().run()
+    label(first.button, "Ver el demo").click().run()
     assert label(first.selectbox, "Espacio de trabajo").options == ["Demostración", "Prueba vacía"]
     second = AppTest.from_file(str(APP), default_timeout=30).run()
-    label(second.button, "Explorar demostración").click().run()
+    label(second.button, "Ver el demo").click().run()
     assert first.session_state["demo_directory"].name != second.session_state["demo_directory"].name
     assert not list(tmp_path.glob("*.sqlite3"))
     first.session_state["mode"] = "Mi restaurante"

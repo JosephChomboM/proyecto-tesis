@@ -12,6 +12,7 @@ import streamlit as st
 
 from restaurante.access import is_public_demo, require_access
 from restaurante.calendar import CALENDAR_SOURCES, EVENT_KINDS, holidays_for_year
+from restaurante.demo_ui import landing, tour_page, week_by_ingredient
 from restaurante.evaluation import rolling_evaluation
 from restaurante.forecast import MODEL_NAME, forecast_demand, purchase_plan
 from restaurante.presentation import (
@@ -24,12 +25,12 @@ from restaurante.presentation import (
     note,
     page_header,
     quantity,
+    sales_chart,
     soles,
-    welcome,
 )
 from restaurante.reports import operation_report, printable_report
 from restaurante.research.ui import research_page
-from restaurante.seed import seed_demo
+from restaurante.seed import demo_dish_sales, seed_demo
 from restaurante.service import RestaurantService, business_today
 from restaurante.setup_ui import setup_page
 
@@ -296,6 +297,14 @@ def today_page(service, today):
                   + [(row.name, quantity(row.available, row.unit), "bajo tu mínimo")
                      for row in critical.itertuples()],
                   empty="Nada vence en los próximos dos días y todos tus insumos están sobre su mínimo.")
+    recent = demo_dish_sales(service)
+    if not recent.empty:
+        recent = recent[recent["date"].dt.date > today - timedelta(days=28)]
+    if not recent.empty:
+        st.subheader("Lo que vendiste en las últimas cuatro semanas")
+        top = recent.groupby("dish")["portions"].sum().sort_values(ascending=False)
+        st.caption(f"{int(top.sum())} porciones. El plato que más sale: {top.index[0]}.")
+        sales_chart(recent, height=260)
 
 
 def sales_section(service, day):
@@ -532,7 +541,7 @@ def planning(service, today):
              f"calcula {MODEL_NAME} con tus días cerrados: aprende qué se vende más según el día de la "
              f"semana, los feriados y tus eventos. Con menos de 56 días de historia usa la semana "
              f"anterior o tu promedio. Método usado ahora: {method}.")
-    note("Lo que dice el estudio de la tesis",
+    note("Cómo se probó",
          "En 30 simulaciones de dos años, comprar según este pronóstico redujo en 21 % los días en que "
          "faltaba un insumo y en 41 % los pedidos que no se pudieron servir. La merma casi no cambió. "
          "Son datos simulados: la precisión real se mide con las ventas de tu restaurante.")
@@ -846,68 +855,14 @@ PAGES = {
     "Reportes": reports,
     "Estudio de la tesis": research_page,
 }
+DEMO = "Demostración"
 
 
-def start_screen(public_demo):
-    brand()
-    welcome()
-    left, right = st.columns(2, gap="large")
-    with left, st.container(border=True, key="welcome_demo"):
-        st.subheader("Prueba con un ejemplo")
-        st.write("Un restaurante con tres meses de ventas, listo para ver su lista de compras.")
-        if st.button("Explorar demostración", type="primary", icon=":material/restaurant:", width="stretch"):
-            st.session_state["mode"] = "Demostración"
-            st.rerun()
-    with right, st.container(border=True, key="welcome_own"):
-        if public_demo:
-            st.subheader("Prueba con tus platos")
-            st.write("Un restaurante vacío solo para ti. Los datos son temporales: descarga lo que "
-                     "quieras conservar.")
-            if st.button("Configurar restaurante de prueba", icon=":material/settings:", width="stretch"):
-                st.session_state["mode"] = "Prueba vacía"
-                st.session_state["page"] = "Mi carta"
-                st.rerun()
-        else:
-            st.subheader("Empieza con tu restaurante")
-            st.write("Registra tu carta una vez. Después, unos minutos al día bastan.")
-            if st.button("Comenzar mi restaurante", icon=":material/storefront:", width="stretch"):
-                st.session_state["mode"] = "Mi restaurante"
-                st.session_state["page"] = "Mi carta"
-                st.rerun()
-    st.write("")
-    if st.button("Ver el estudio de la tesis", type="tertiary", icon=":material/science:"):
-        st.session_state["mode"] = "Demostración"
-        st.session_state["page"] = "Estudio de la tesis"
-        st.rerun()
-    st.caption("Datos de prueba independientes por sesión · Montos en soles (S/)" if public_demo
-               else "Cada espacio guarda sus datos por separado · Montos en soles (S/)")
+def own_mode(public_demo):
+    return "Prueba vacía" if public_demo else "Mi restaurante"
 
 
-def main():
-    if not require_access():
-        return
-    public_demo = is_public_demo()
-    if public_demo and st.session_state.get("mode") not in {None, "Demostración", "Prueba vacía"}:
-        st.session_state["mode"] = "Demostración"
-    if "mode" not in st.session_state:
-        start_screen(public_demo)
-        return
-    with st.sidebar:
-        brand()
-        page = st.radio("Tu operación", list(PAGES), key="page", label_visibility="collapsed")
-        st.divider()
-        mode = st.selectbox(
-            "Espacio de trabajo",
-            ["Demostración", "Prueba vacía"] if public_demo else ["Demostración", "Mi restaurante"],
-            index=0 if st.session_state["mode"] == "Demostración" else 1,
-            key="workspace_mode",
-        )
-        if mode != st.session_state["mode"]:
-            st.session_state["mode"] = mode
-            for key in list(st.session_state):
-                if key not in {"mode", "workspace_mode", "access_grant", "demo_directory"}:
-                    del st.session_state[key]
-            st.rerun()
+def data_directory(public_demo):
     if public_demo:
         if "demo_directory" not in st.session_state:
             st.session_state["demo_directory"] = tempfile.TemporaryDirectory(prefix="mise-demo-")
@@ -915,13 +870,72 @@ def main():
     else:
         data_dir = Path(os.environ.get("RESTAURANTE_DATA_DIR", Path(__file__).parent / "data"))
     data_dir.mkdir(parents=True, exist_ok=True)
-    service = RestaurantService(data_dir / ("demo.sqlite3" if mode == "Demostración" else "restaurant.sqlite3"))
+    return data_dir
+
+
+def workspace_service(mode, public_demo):
+    name = "demo.sqlite3" if mode == DEMO else "restaurant.sqlite3"
+    return RestaurantService(data_directory(public_demo) / name)
+
+
+def switch_workspace(target):
+    """Callback: move between the demo and the owner's space, starting each one fresh."""
+    public_demo = is_public_demo()
+    mode = DEMO if target == "demo" else own_mode(public_demo)
+    for key in list(st.session_state):
+        if key not in {"access_grant", "demo_directory"}:
+            del st.session_state[key]
+    st.session_state.update(mode=mode, workspace_mode=mode,
+                            page="Recorrido" if mode == DEMO else "Mi carta")
+
+
+def reset_demo(path):
+    """Callback: delete the demo database so the next run seeds it again."""
+    for suffix in ("", "-wal", "-shm"):
+        Path(str(path) + suffix).unlink(missing_ok=True)
+    st.session_state.pop("tour", None)
+    st.session_state["page"] = "Recorrido"
+    st.session_state["flash"] = "La demostración volvió a empezar."
+
+
+def start_screen(public_demo, today):
+    demo = workspace_service(DEMO, public_demo)
+    seed_demo(demo, today=today)
+    _, _, plan = build_plan(demo, today)
+    landing(week_by_ingredient(plan), public_demo,
+            enter_demo=lambda: switch_workspace("demo"), enter_own=lambda: switch_workspace("own"))
+
+
+def main():
+    if not require_access():
+        return
+    public_demo = is_public_demo()
     today = business_today()
+    if public_demo and st.session_state.get("mode") not in {None, DEMO, "Prueba vacía"}:
+        st.session_state["mode"] = DEMO
+    if "mode" not in st.session_state:
+        start_screen(public_demo, today)
+        return
+    mode = st.session_state["mode"]
+    pages = ({"Recorrido": tour_page} if mode == DEMO else {}) | PAGES
+    if st.session_state.get("page") not in pages:
+        st.session_state["page"] = next(iter(pages))
+    service = workspace_service(mode, public_demo)
     with st.sidebar:
+        brand()
+        page = st.radio("Tu operación", list(pages), key="page", label_visibility="collapsed")
+        st.divider()
+        st.session_state.setdefault("workspace_mode", mode)
+        st.selectbox("Espacio de trabajo", [DEMO, own_mode(public_demo)], key="workspace_mode",
+                     on_change=lambda: switch_workspace(
+                         "demo" if st.session_state["workspace_mode"] == DEMO else "own"))
+        if mode == DEMO:
+            st.button("Reiniciar demostración", icon=":material/restart_alt:",
+                      on_click=reset_demo, args=(service.db_path,))
         st.download_button("Descargar respaldo", data=service.backup(), icon=":material/backup:",
                            file_name=f"respaldo-{service.db_path.stem}-{today}.sqlite3",
                            mime="application/vnd.sqlite3")
-    if mode == "Demostración":
+    if mode == DEMO:
         seed_demo(service, today=today)
     context_bar(mode, today.strftime("%d/%m/%Y"))
     if public_demo:
@@ -929,7 +943,10 @@ def main():
                    "cerrar la sesión. No ingreses datos reales.")
     if "flash" in st.session_state:
         st.success(st.session_state.pop("flash"))
-    PAGES[page](service, today)
+    if page == "Recorrido":
+        tour_page(service, today, build_plan, switch_workspace)
+    else:
+        pages[page](service, today)
 
 
 main()

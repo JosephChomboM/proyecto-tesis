@@ -131,3 +131,31 @@ a { color: var(--accent-ink); text-underline-offset: .2em; }
 /* Section headings stay a step below the page title */
 .stHeading h3, [data-testid="stHeadingWithActionElements"] h3 { font-size: 1.3rem !important; line-height: 1.3; text-wrap: balance; }
 @media (max-width: 768px) { .stHeading h3, [data-testid="stHeadingWithActionElements"] h3 { font-size: 1.15rem !important; } }
+
+/* Landing: the buyer's page. Same paper and ink, more air and a larger voice. */
+.st-key-landing_preview { background: var(--surface); box-shadow: 0 10px 30px -12px #1e242026; }
+.mise-hero { margin: 1.5rem 0 1.25rem; }
+.mise-brand-line { font-size: 1.15rem; font-weight: 700; letter-spacing: -.03em; color: var(--accent-ink); margin: 0 0 1.75rem; }
+.mise-hero h1 { font-size: 3rem; line-height: 1.05; letter-spacing: -.035em; margin: 0 0 1rem; padding: 0; text-wrap: balance; }
+.mise-hero p:last-child { color: var(--muted); font-size: 1.12rem; max-width: 46ch; margin: 0; }
+.mise-section-title { font-size: 1.5rem !important; font-weight: 650 !important; letter-spacing: -.02em;
+  margin: 3.5rem 0 1rem !important; padding: 1.5rem 0 0 !important; border-top: 1px solid var(--line); }
+.mise-figure { font-size: 3rem !important; font-weight: 650; letter-spacing: -.04em; line-height: 1 !important; margin: 0 0 .4rem !important;
+  color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.mise-figure-label { color: var(--muted); margin: 0; max-width: 22ch; }
+
+/* Guided tour: three steps, the sequence is the information */
+.mise-steps { list-style: none; display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 1.75rem !important; padding: 0 !important; }
+.mise-steps li { display: flex; align-items: center; gap: .55rem; margin: 0 !important; padding: .45rem .9rem .45rem .5rem;
+  border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .92rem; background: var(--surface); }
+.mise-steps span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  background: var(--shelf); font-size: .8rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.mise-steps .is-current { border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.mise-steps .is-current span { background: var(--accent); color: #fff; }
+.mise-steps .is-done span { background: var(--accent-soft); color: var(--accent-ink); }
+
+@media (max-width: 768px) {
+  .mise-hero h1 { font-size: 2.2rem; }
+  .mise-section-title { margin-top: 2.5rem !important; }
+  .mise-figure { font-size: 2.4rem !important; }
+}

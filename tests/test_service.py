@@ -229,9 +229,10 @@ def test_demo_is_explicit_atomic_and_idempotent(tmp_path):
     own = RestaurantService(tmp_path / "restaurant.sqlite3")
     seed_demo(demo)
     assert own.ingredients().empty
-    assert len(demo.demand_history()) == 90 * 7
-    assert set(demo.demand_history()["source"]) == {"synthetic_demo"}
-    assert demo.sales().empty
+    history = demo.demand_history()
+    assert (history["source"] == "synthetic_demo").sum() == 90 * 8
+    assert set(history["source"]) == {"synthetic_demo", "operational"}
+    assert len(demo.sales()) == 1  # lunch already under way
     history = demo.demand_history()
     ingredient_id = int(demo.ingredients().iloc[0]["id"])
     demo.record_waste(ingredient_id, 0.5, "Prueba", business_today(), "w1")

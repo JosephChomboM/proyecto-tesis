@@ -89,3 +89,21 @@ def welcome():
         'cuánto pedir de cada insumo y cuándo, para que no te falte lo que más sale.</p></section>',
         unsafe_allow_html=True,
     )
+
+
+def sales_chart(frame, color=None, height=240):
+    """Daily portions as bars, one per day, with readable day labels."""
+    import altair as alt
+
+    bars = alt.Chart(frame).mark_bar(cornerRadiusTopLeft=2, cornerRadiusTopRight=2).encode(
+        x=alt.X("yearmonthdate(date):O", title=None,
+                axis=alt.Axis(format="%d/%m", labelAngle=0, labelOverlap=True)),
+        y=alt.Y("sum(portions):Q", title="Porciones"),
+        tooltip=[alt.Tooltip("yearmonthdate(date):T", title="Día", format="%d/%m/%Y"),
+                 alt.Tooltip("dish:N", title="Plato"), alt.Tooltip("portions:Q", title="Porciones")],
+    )
+    if color:
+        bars = bars.mark_bar(color=color, cornerRadiusTopLeft=2, cornerRadiusTopRight=2)
+    else:
+        bars = bars.encode(color=alt.Color("dish:N", title=None, legend=alt.Legend(orient="bottom")))
+    st.altair_chart(bars.properties(height=height), use_container_width=True)
